@@ -36,19 +36,17 @@ function Register() {
     // API call will come next
 
     try{
-      const response = await api.post("/auth/register", {username: name.trim(),
-  email : email.trim().toLowerCase(),
-  password,});
+      const response = await api.post("/auth/register", {username: name.trim(), email : email.trim().toLowerCase(), password,});
       if(response.data.success){
         alert("Registration successful! Please login.");
         navigate("/login");
       }else{
         alert(response.data.message);
         /*console.log({
-  name,
-  email,
-  password,
-});*/ 
+          name,
+          email,
+          password,
+        });*/ 
       }
     }catch(error: any){
       // console.log(error);

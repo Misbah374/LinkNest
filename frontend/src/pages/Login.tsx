@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import api from "../services/api";
 import { Link, useNavigate } from "react-router-dom";
@@ -13,21 +14,22 @@ function Login() {
       alert("Email and password are required");
       return;
     }
-    try{
-      const response = await api.post("/auth/login", {email: email.trim().toLowerCase(), password,});
-      // console.log(response.data);
-      if(response.data.token){
-        const token = response.data.token;
-        localStorage.setItem("token", token);       // store token
-        navigate("/dashboard");                    // redirect to dashboard
-      }
-      else{
+
+    try {
+      const response = await api.post("/auth/login", {
+        email: email.trim().toLowerCase(),
+        password,
+      });
+
+      if (response.data.token) {
+        localStorage.setItem("token", response.data.token);
+        localStorage.setItem("username", response.data.user.username);
+        navigate("/dashboard");
+      } else {
         alert(response.data.message);
       }
-    }catch(error: any){
-      // console.log(error);
-      // console.log(error.response);
-      alert(error.response?.data?.message || "Login failed"); 
+    } catch (error: any) {
+      alert(error.response?.data?.message || "Login failed");
     }
   };
 
@@ -45,22 +47,38 @@ function Login() {
         />
 
         <input
-          type={showPassword ? "text" :"password"}
+          type={showPassword ? "text" : "password"}
           placeholder="Password"
-          className="w-full mb-4 p-2 border rounded"
+          className="w-full mb-2 p-2 border rounded"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
 
-        <button onClick={() => setShowPassword(!showPassword)} className="w-full bg-blue-500 text-white p-2 rounded">
+        <div className="text-right mb-3">
+          <Link
+            to="/forgot-password"
+            className="text-sm text-blue-500 hover:underline"
+          >
+            Forgot Password?
+          </Link>
+        </div>
+
+        <button
+          onClick={() => setShowPassword(!showPassword)}
+          className="w-full bg-blue-500 text-white p-2 rounded"
+        >
           {showPassword ? "Hide" : "Show"} Password
         </button>
 
-        <br></br><br></br>
+        <br /><br />
 
-        <button onClick={handleLogin} className="w-full bg-blue-500 text-white p-2 rounded">
+        <button
+          onClick={handleLogin}
+          className="w-full bg-blue-500 text-white p-2 rounded"
+        >
           Login
         </button>
+
         <p className="text-sm mt-3 text-center">
           New to LinkNest?{" "}
           <Link to="/register" className="text-blue-500">

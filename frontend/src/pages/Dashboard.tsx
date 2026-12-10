@@ -14,6 +14,8 @@ function Dashboard() {
   const [newLink, setNewLink] = useState("");
   const [linkName, setLinkName] = useState("");
 
+  const username = localStorage.getItem("username");
+
   const handleAddCategory = async () => {
     if (!newCategory.trim()) return;
     try {
@@ -138,7 +140,7 @@ function Dashboard() {
         {/* Logo / Brand Section */}
         <div className="flex items-center gap-2">
           <h1 className="text-xl font-bold text-slate-800 tracking-tight">
-            <span className="text-white">LinkNest &nbsp;Dashboard</span>
+            <span className="text-white">LinkNest &nbsp;{username || "Dashboard"}</span>
           </h1>
         </div>
 
@@ -147,6 +149,7 @@ function Dashboard() {
           <button
             onClick={() => {
               localStorage.removeItem("token");
+              localStorage.removeItem("username");
               window.location.href = "/login";
             }}
             className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 rounded-md transition-colors duration-200"
@@ -193,41 +196,16 @@ function Dashboard() {
           ) : (
             <ul>
               {categories.map((cat) => (
-                <div
-                  key={cat._id}
-                  className={`flex justify-between items-center p-1 cursor-pointer ${
-                    selectedCategory === cat._id ? "bg-gray-300" : "hover:bg-gray-200"
-                  }`}
-                  onClick={() => setSelectedCategory(cat._id)}
-                >
-                  <span>{cat.displayName}</span>
-
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation(); // prevent click conflict
-                      handleDeleteCategory(cat._id);
-                    }}
-                    className="text-red-500 text-sm"
-                  >
-                    Delete
-                  </button>
+                <div key={cat._id} className={`flex justify-between items-center gap-2 p-1 cursor-pointer ${ selectedCategory === cat._id ? "bg-gray-300" : "hover:bg-gray-200"}`} onClick={() => setSelectedCategory(cat._id)}>
+                  <span className="min-w-0 flex-1 truncate" title={cat.displayName}>{cat.displayName}</span>
+                  <button type="button" onClick={(e) => {e.stopPropagation(); handleDeleteCategory(cat._id);}} className="shrink-0 text-red-500 text-sm hover:underline">Delete</button> 
                 </div>
               ))}
             </ul>
           )}
-
           <div className="flex-1 p-4">
             <h2 className="font-semibold">Links</h2>
-
-            {selectedCategory ? (
-              <p className="text-sm text-gray-500">
-                Showing links for selected category
-              </p>
-            ) : (
-              <p className="text-sm text-gray-500">
-                Select a category
-              </p>
-            )}
+            {selectedCategory ? (<p className="text-sm text-gray-500">Showing links for selected category</p>) : (<p className="text-sm text-gray-500">Select a category</p>)}
           </div>
         </div>
 

@@ -1,35 +1,46 @@
-import mongoose, {Schema, Document} from "mongoose";
 
-export interface IUser extends Document{
+import mongoose, { Schema, Document } from "mongoose";
+
+export interface IUser extends Document {
     username: string;
     email: string;
     passwordHash: string;
+    resetPasswordTokenHash?: string;
+    resetPasswordExpiresAt?: Date;
     createdAt: Date;
 }
 
 const userSchema = new Schema<IUser>({
-    username:{
+    username: {
         type: String,
         required: true,
         unique: true,
         lowercase: true,
         trim: true,
     },
-    email:{
+    email: {
         type: String,
         required: true,
         unique: true,
     },
-    passwordHash:{
+    passwordHash: {
         type: String,
         required: true,
     },
-    createdAt:{
+    resetPasswordTokenHash: {
+        type: String,
+        default: undefined,
+    },
+    resetPasswordExpiresAt: {
+        type: Date,
+        default: undefined,
+    },
+    createdAt: {
         type: Date,
         default: Date.now,
     }
 });
 
-const User = mongoose.model<IUser>('User', userSchema);
+const User = mongoose.model<IUser>("User", userSchema);
 
 export default User;
