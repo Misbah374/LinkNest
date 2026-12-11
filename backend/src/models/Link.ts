@@ -1,3 +1,4 @@
+
 import mongoose, { Schema, Document } from "mongoose";
 
 export interface ILink extends Document {
@@ -8,6 +9,9 @@ export interface ILink extends Document {
   originalURL: string;
   clickCount: number;
   createdAt: Date;
+  healthStatus: "unknown" | "healthy" | "broken" | "unreachable";
+  httpStatusCode: number | null;
+  lastCheckedAt: Date | null;
 }
 
 const LinkSchema = new Schema<ILink>({
@@ -43,6 +47,21 @@ const LinkSchema = new Schema<ILink>({
   createdAt: {
     type: Date,
     default: Date.now
+  },
+
+  // Link Health Monitoring
+  healthStatus: {
+    type: String,
+    enum: ["unknown", "healthy", "broken", "unreachable"],
+    default: "unknown"
+  },
+  httpStatusCode: {
+    type: Number,
+    default: null
+  },
+  lastCheckedAt: {
+    type: Date,
+    default: null
   }
 });
 

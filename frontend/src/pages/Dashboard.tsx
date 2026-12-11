@@ -49,6 +49,38 @@ function Dashboard() {
     }
   };
 
+  const [checkingHealth, setCheckingHealth] = useState(false);
+
+  const handleCheckHealth = async () => {
+    try {
+      setCheckingHealth(true);
+
+      const response = await api.post("/links/check-health");
+
+      if (response.data.success) {
+        // Update links with latest health information
+        const updatedLinks = response.data.data;
+
+        setLinks((currentLinks) =>
+          currentLinks.map((link) => {
+            const updatedLink = updatedLinks.find(
+              (item: any) => item._id === link._id
+            );
+
+            return updatedLink || link;
+          })
+        );
+      } else {
+        alert(response.data.message);
+      }
+    } catch (error: any) {
+      console.log(error);
+      alert(error.response?.data?.message || "Health check failed");
+    } finally {
+      setCheckingHealth(false);
+    }
+  };
+
   const handleDeleteLink = async (id: string) => {
     try {
       const response = await api.delete(`/links/${id}`);
@@ -212,6 +244,11 @@ function Dashboard() {
         {/* Main Content */}
         <div className="flex-1 p-4">
           <h2 className="font-semibold mb-2">Links</h2>
+          {selectedCategory && (
+            <button onClick={handleCheckHealth} disabled={checkingHealth} className="bg-blue-500 text-white px-3 py-2 rounded mb-3 hover:bg-blue-600 disabled:opacity-50">
+              {checkingHealth ? "Checking..." : "Check Health"}
+            </button>
+          )}
 
           {!selectedCategory ? (
             <p className="text-sm text-gray-500">Select a category</p>
@@ -248,6 +285,28 @@ function Dashboard() {
                       </a>
                     </p>
                     <p className="text-xs text-gray-400"> Clicks: {link.clickCount} </p>
+                    <p className="text-xs mt-1">
+                      Health:{" "}
+                      <span
+                        className={`font-medium ${
+                          link.healthStatus === "healthy"
+                            ? "text-green-600"
+                            : link.healthStatus === "broken"
+                            ? "text-red-600"
+                            : link.healthStatus === "unreachable"
+                            ? "text-orange-600"
+                            : "text-gray-500"
+                        }`}
+                      >
+                        {link.healthStatus || "unknown"}
+                      </span>
+                    </p>
+
+                    {link.httpStatusCode && (
+                      <p className="text-xs text-gray-400">
+                        HTTP Status: {link.httpStatusCode}
+                      </p>
+                    )}
                     <button
                       onClick={() => navigator.clipboard.writeText(`${import.meta.env.VITE_BACKEND_URL}/${link.shortCode}`)}
                       className="text-xs text-blue-500 ml-2"

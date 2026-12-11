@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import Link from "../models/Link";
 import Category from "../models/Category";
 import { linkSchema } from "../validations/linkValidation";
+import checkLinkHealth from "../services/linkHealthService";
 
 interface AuthRequest extends Request {
   userId?: string;
@@ -10,6 +11,8 @@ interface AuthRequest extends Request {
 const generateShortCode = () => {
   return Math.random().toString(36).slice(2, 8);
 };
+
+// CREATE
 
 export const createLink = async (req: AuthRequest, res: Response) => {
   try {
@@ -69,6 +72,8 @@ export const createLink = async (req: AuthRequest, res: Response) => {
   }
 };
 
+// GET
+
 export const getLinksByCategory = async (req: AuthRequest, res: Response) => {
   try{
     const { categoryId } = req.params;
@@ -79,11 +84,7 @@ export const getLinksByCategory = async (req: AuthRequest, res: Response) => {
       userId: req.userId,
       categoryId
     });
-
-    console.log("PARAM categoryId:", req.params.categoryId);
-    console.log("TYPE:", typeof req.params.categoryId);
     const allLinks = await Link.find();
-    console.log("ALL LINKS:", allLinks);
 
     res.status(200).json({ success: true, message: "Links fetched successfully", data: links });
   }catch (error) {
@@ -91,6 +92,8 @@ export const getLinksByCategory = async (req: AuthRequest, res: Response) => {
     res.status(500).json({ success: false, message: `Server error` });
   }
 }
+
+// DELETE
 
 export const deleteLink = async (req: AuthRequest, res: Response) => {
   try {
@@ -117,6 +120,8 @@ export const deleteLink = async (req: AuthRequest, res: Response) => {
   }
 };
 
+// REDIRECT
+
 export const redirectLink = async (req: Request, res: Response) => {
   try {
     const {shortcode} = req.params;
@@ -137,5 +142,41 @@ export const redirectLink = async (req: Request, res: Response) => {
   } catch (error) {
     console.error(error);
     res.status(500).json({ success: false, message: `Server error` });
+  }
+};
+
+// HEALTH
+
+export const checkAllLinksHealth = async (req: AuthRequest, res: Response) => {
+  try {
+    if (!req.userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized"
+      });
+    }
+
+    // Fetch only the logged-in user's links
+    const links = await Link.find({ userId: req.userId });
+    const results = [];
+
+    // Check each link
+    for (const link of links) {
+      const updatedLink = await checkLinkHealth(link._id.toString());
+      results.push(updatedLink);
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Link health check completed",
+      data: results
+    });
+
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to check link health"
+    });
   }
 };
