@@ -40,9 +40,17 @@ export const register = async (req: Request, res: Response) => {
     const { username, email, password } = result.data;
 
     // check if user exists
-    const existingUser = await User.findOne({ email });
-    if (existingUser) {
-      return res.status(400).json({ message: "User already exists" });
+    const existingUser = await User.findOne({
+      $or: [
+        {email: email.trim().toLowerCase()},
+        {username: username.trim().toLowerCase()}
+      ]
+    });
+    if(existingUser){
+      if(existingUser.email === email.trim().toLowerCase()){
+        return res.status(400).json({message: "Email already registered"});
+      }
+      return res.status(400).json({message: "Username already taken"});
     }
 
     // hash password
@@ -70,7 +78,6 @@ export const register = async (req: Request, res: Response) => {
     res.status(500).json({ message: `Server error:` });
   }
 };
-
 
 // LOGIN
 export const login = async (req: Request, res: Response) => {

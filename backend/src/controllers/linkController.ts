@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import Click from "../models/Click";
 import Link from "../models/Link";
 import Category from "../models/Category";
 import { linkSchema } from "../validations/linkValidation";
@@ -135,6 +136,12 @@ export const redirectLink = async (req: Request, res: Response) => {
     // increment click count
     link.clickCount += 1;
     await link.save();
+
+    await Click.create({
+      linkId: link._id,
+      referrer: req.get("referer") || null,
+      userAgent: req.get("user-agent") || null
+    });
 
     // redirect
     return res.redirect(link.originalURL);

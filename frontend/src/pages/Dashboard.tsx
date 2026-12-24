@@ -1,5 +1,6 @@
 import {useState, useEffect} from "react";
 import api from "../services/api";
+import { Link } from "react-router-dom";
 
 interface Category {
   _id: string;
@@ -32,16 +33,22 @@ function Dashboard() {
       alert(error.response?.data?.message || "Failed to add category");
     }
   };
-
+  
   const handleDeleteCategory = async (id: string) => {
     try {
       const response = await api.delete(`/categories/${id}`);
 
-      if (response.data.success) {
-        // remove from UI
-        setCategories(categories.filter((cat) => cat._id !== id));
+      if (response.data.id) {
+        setCategories((prev) =>
+          prev.filter((cat) => String(cat._id) !== String(id))
+        );
+
+        if (String(selectedCategory) === String(id)) {
+          setSelectedCategory(null);
+          setLinks([]);
+        }
       } else {
-        alert(response.data.message);
+        alert(response.data.message || "Category deletion failed");
       }
     } catch (error: any) {
       console.log(error);
@@ -84,10 +91,9 @@ function Dashboard() {
   const handleDeleteLink = async (id: string) => {
     try {
       const response = await api.delete(`/links/${id}`);
-
       if (response.data.success) {
-        setLinks(links.filter((link) => link._id !== id));
-      } else {
+        setLinks((prev) => prev.filter((link) => link._id !== id));
+      }else{
         alert(response.data.message);
       }
     } catch (error: any) {
@@ -172,7 +178,8 @@ function Dashboard() {
         {/* Logo / Brand Section */}
         <div className="flex items-center gap-2">
           <h1 className="text-xl font-bold text-slate-800 tracking-tight">
-            <span className="text-white">LinkNest &nbsp;{username || "Dashboard"}</span>
+            <span className="text-white">LinkNest</span>
+            <Link to="/monitoring" className="text-white hover:text-blue-100 transition-colors cursor-pointer">&nbsp;{username || "Dashboard"}</Link>
           </h1>
         </div>
 
