@@ -81,7 +81,7 @@ const checkLinkHealth = async (linkId: string) => {
         link.httpStatusCode = lastStatusCode;
     } 
     catch (error) {
-        console.error("Link health check failed:", error);
+        //console.error("Link health check failed:", error);
         link.healthStatus = "unreachable";
         link.httpStatusCode = lastStatusCode;
     }

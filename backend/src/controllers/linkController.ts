@@ -68,7 +68,7 @@ export const createLink = async (req: AuthRequest, res: Response) => {
     });
 
   } catch (error) {
-    console.error(error);
+    //console.error(error);
     res.status(500).json({ success: false, message: `Server error` });
   }
 };
@@ -89,7 +89,7 @@ export const getLinksByCategory = async (req: AuthRequest, res: Response) => {
 
     res.status(200).json({ success: true, message: "Links fetched successfully", data: links });
   }catch (error) {
-    console.error(error);
+    //console.error(error);
     res.status(500).json({ success: false, message: `Server error` });
   }
 }
@@ -116,7 +116,7 @@ export const deleteLink = async (req: AuthRequest, res: Response) => {
     return res.status(200).json({ success: true, message: "Link deleted successfully" });
 
   } catch (error) {
-    console.error(error);
+    //console.error(error);
     res.status(500).json({ success: false, message: `Server error` });
   }
 };
@@ -147,7 +147,7 @@ export const redirectLink = async (req: Request, res: Response) => {
     return res.redirect(link.originalURL);
 
   } catch (error) {
-    console.error(error);
+    //console.error(error);
     res.status(500).json({ success: false, message: `Server error` });
   }
 };
@@ -180,7 +180,7 @@ export const checkAllLinksHealth = async (req: AuthRequest, res: Response) => {
     });
 
   } catch (error) {
-    console.error(error);
+    //console.error(error);
     return res.status(500).json({
       success: false,
       message: "Failed to check link health"

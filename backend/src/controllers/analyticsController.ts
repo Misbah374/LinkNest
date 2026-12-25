@@ -40,10 +40,10 @@ export const getRecentClicks = async (req: AuthRequest, res: Response) => {
         });
 
     } catch (error) {
-        console.error(error);
+        //console.error(error);
         return res.status(500).json({
-        success: false,
-        message: "Failed to fetch analytics"
+            success: false,
+            message: "Failed to fetch analytics"
         });
     }
 };
@@ -84,7 +84,7 @@ export const getOverview = async (req: AuthRequest, res: Response) => {
         });
 
     } catch (error) {
-        console.error(error);
+        // console.error(error);
 
         return res.status(500).json({
             success: false,
@@ -93,6 +93,37 @@ export const getOverview = async (req: AuthRequest, res: Response) => {
     }
 };
 
+type TrafficPeriod = "daily" | "weekly" | "monthly";
+
+const getTrafficStartDate = (period: TrafficPeriod): Date => {
+    // Current date in IST
+    const nowIST = new Date(Date.now() + 330 * 60 * 1000);
+
+    const year = nowIST.getUTCFullYear();
+    const month = nowIST.getUTCMonth();
+    const day = nowIST.getUTCDate();
+
+    let startDate: Date;
+
+    if (period === "daily") {
+        // Today + previous 29 days
+        startDate = new Date(Date.UTC(year, month, day - 29));
+    } else if (period === "weekly") {
+        // Current week + previous 11 weeks (Monday start)
+        const dayOfWeek = nowIST.getUTCDay();
+        const daysSinceMonday = (dayOfWeek + 6) % 7;
+
+        startDate = new Date(
+        Date.UTC(year, month, day - daysSinceMonday - 77)
+        );
+    } else {
+        // Current month + previous 11 months
+        startDate = new Date(Date.UTC(year, month - 11, 1));
+    }
+
+    // Convert IST midnight to UTC
+    return new Date(startDate.getTime() - 330 * 60 * 1000);
+};
 
 export const getTrafficTrends = async (req: AuthRequest, res: Response) => {
     try {
@@ -105,16 +136,16 @@ export const getTrafficTrends = async (req: AuthRequest, res: Response) => {
             });
         }
 
-        // Find all links belonging to the logged-in user
         const userLinks = await Link.find({ userId }).select("_id").lean();
+
         const linkIds = userLinks.map((link) => link._id);
 
-        // Period decision
         const period = req.query.period || "daily";
+
         if (!["daily", "weekly", "monthly"].includes(period as string)) {
             return res.status(400).json({
                 success: false,
-                message: "Invalid period. Use daily, weekly or monthly."
+                message: "Invalid period"
             });
         }
 
@@ -124,35 +155,35 @@ export const getTrafficTrends = async (req: AuthRequest, res: Response) => {
             monthly: "%Y-%m"
         };
 
-        // Group clicks by date
+        const startDate = getTrafficStartDate(period as TrafficPeriod);
+
         const trafficTrends = await Click.aggregate([
             {
                 $match: {
-                    linkId: { $in: linkIds }
+                linkId: { $in: linkIds },
+                clickedAt: { $gte: startDate }
                 }
             },
             {
                 $group: {
-                    _id: {
-                        $dateToString: {
-                            format: dateFormat[period as keyof typeof dateFormat],
-                            date: "$clickedAt",
-                            timezone: "Asia/Kolkata"
-                        }
-                    },
-                    clicks: { $sum: 1 }
+                _id: {
+                    $dateToString: {
+                    format: dateFormat[period as TrafficPeriod],
+                    date: "$clickedAt",
+                    timezone: "Asia/Kolkata"
+                    }
+                },
+                clicks: { $sum: 1 }
                 }
             },
             {
-                $sort: {
-                    _id: 1
-                }
+                $sort: { _id: 1 }
             },
             {
                 $project: {
-                    _id: 0,
-                    date: "$_id",
-                    clicks: 1
+                _id: 0,
+                date: "$_id",
+                clicks: 1
                 }
             }
         ]);
@@ -163,7 +194,8 @@ export const getTrafficTrends = async (req: AuthRequest, res: Response) => {
         });
 
     } catch (error) {
-        console.error(error);
+        //console.error("Traffic trends error:", error);
+
         return res.status(500).json({
             success: false,
             message: "Failed to fetch traffic trends"

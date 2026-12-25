@@ -37,7 +37,7 @@ const authMiddleware = (req: AuthRequest, res: Response, next: NextFunction) => 
 
   } 
   catch (error) {
-    console.log("JWT verification error:", error);
+    //console.log("JWT verification error:", error);
 
     return res.status(401).json({
       success: false,

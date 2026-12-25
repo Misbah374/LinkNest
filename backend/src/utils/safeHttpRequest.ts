@@ -3,13 +3,13 @@ import {request as httpRequest, type IncomingMessage} from "node:http";
 import {request as httpsRequest} from "node:https";
 
 type ValidatedAddress = {
-  address: string;
-  family: 4 | 6;
+    address: string;
+    family: 4 | 6;
 };
 
 type SafeResponse = {
-  statusCode: number;
-  location: string | null;
+    statusCode: number;
+    location: string | null;
 };
 
 const safeHttpRequest = (url: URL, addresses: ValidatedAddress[], method: "HEAD" | "GET" = "HEAD", timeoutMs = 5000): Promise<SafeResponse> => {

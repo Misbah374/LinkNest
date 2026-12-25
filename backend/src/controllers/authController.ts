@@ -20,7 +20,7 @@ export const testEmail = async (req: Request, res: Response) => {
     });
 
   } catch (error) {
-    console.error("Email error:", error);
+    //console.error("Email error:", error);
 
     return res.status(500).json({
       message: "Failed to send test email"
@@ -74,7 +74,7 @@ export const register = async (req: Request, res: Response) => {
     });
 
   } catch (error) {
-    console.error(error);
+    //console.error(error);
     res.status(500).json({ message: `Server error:` });
   }
 };
@@ -122,7 +122,7 @@ export const login = async (req: Request, res: Response) => {
     });
 
   } catch (error) {
-    console.error(error);
+    //console.error(error);
     res.status(500).json({ message: `Server error:` });
   }
 };
@@ -185,7 +185,7 @@ export const forgotPassword = async (req: Request, res: Response) => {
     });
 
   } catch (error) {
-    console.error(error);
+    //console.error(error);
     return res.status(500).json({
       message: "Server error"
     });
@@ -239,7 +239,7 @@ export const resetPassword = async (req: Request, res: Response) => {
     });
 
   } catch (error) {
-    console.error(error);
+    //console.error(error);
     return res.status(500).json({
       message: "Server error"
     });

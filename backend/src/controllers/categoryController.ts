@@ -55,7 +55,7 @@ export const createCategory = async (req: AuthRequest, res: Response) => {
     return res.status(201).json({success: true, message: "Category created successfully", data: category});
 
   } catch (error) {
-    console.error(error);
+    //console.error(error);
     return res.status(500).json({ message: "Server error" });
   }
 };
@@ -75,7 +75,7 @@ export const getCategories = async (req: AuthRequest, res: Response) => {
       data: categories
     });
   } catch (error) {
-    console.error(error);
+    //console.error(error);
     res.status(500).json({ message: "Server error" });
   }
 };
@@ -116,7 +116,7 @@ export const deleteCategory = async (req: AuthRequest, res: Response) => {
     });
 
   } catch (error) {
-    console.error(error);
+    //console.error(error);
     res.status(500).json({ message: `Server error` });
   }
 };

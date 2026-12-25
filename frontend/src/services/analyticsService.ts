@@ -1,4 +1,3 @@
-
 import api from "./api";
 
 export interface AnalyticsOverview {
@@ -23,7 +22,7 @@ export interface RecentClick {
   linkId: {
     name: string;
     shortCode: string;
-  };
+  } | null;
 }
 
 const getOverview = async (): Promise<AnalyticsOverview> => {
