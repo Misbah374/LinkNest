@@ -4,11 +4,11 @@
 
 LinkNest follows a client-server architecture.
 
-The frontend is responsible for user interaction, client-side validation, navigation, and sending API requests.
+The frontend handles user interaction, client-side validation, navigation, and API requests.
 
-The backend handles authentication, business logic, request validation, database operations, and URL redirection.
+The backend handles authentication, business logic, request validation, database operations, analytics, URL redirection, and link health monitoring.
 
-MongoDB is used as the primary database, with Mongoose providing object data modeling.
+MongoDB is used as the primary database, with Mongoose providing object data modeling (ODM).
 
 ## 2. Technology Stack
 
@@ -28,6 +28,7 @@ MongoDB is used as the primary database, with Mongoose providing object data mod
 - JWT
 - bcrypt
 - Zod
+- Nodemailer
 
 ## 3. High-Level Architecture
 
@@ -37,16 +38,23 @@ flowchart TD
 
     FE -->|HTTP Requests| API[Express API]
 
-    API --> AUTH[Authentication Controller]
-    API --> CAT[Category Controller]
-    API --> LINK[Link Controller]
+    API --> AUTH[Authentication]
+    API --> CAT[Category Management]
+    API --> LINK[Link Management]
+    API --> ANALYTICS[Personal Analytics]
+    API --> HEALTH[Link Health Monitoring]
 
     AUTH --> DB[(MongoDB)]
     CAT --> DB
     LINK --> DB
+    ANALYTICS --> DB
+    HEALTH --> DB
 
-    LINK -->|Short Code Lookup| REDIRECT[URL Redirection]
+    LINK --> REDIRECT[Short URL Redirection]
     REDIRECT -->|HTTP Redirect| U
+
+    HEALTH --> SAFE[Safe HTTP Request Service]
+    SAFE --> EXT[External Websites]
 ```
 
 ## 4. Frontend Architecture
@@ -59,7 +67,9 @@ The frontend is organized around pages and reusable routing logic.
 |---|---|
 | Register | Handles user registration |
 | Login | Handles user login |
-| Dashboard | Manages categories and links |
+| Dashboard | Manages links, categories, and analytics |
+| ForgotPassword | Initiates password recovery |
+| ResetPassword | Allows password reset using a token |
 | ProtectedRoute | Restricts access based on token presence |
 | App | Defines application routes |
 | API Instance | Configures Axios and authorization headers |
@@ -81,20 +91,38 @@ The frontend is organized around pages and reusable routing logic.
 
 Note: The frontend checks token presence only. Actual token verification is performed by the backend.
 
+### Application Routes
+
+| Route | Access |
+|---|---|
+| `/register` | Public |
+| `/login` | Public |
+| `/forgot-password` | Public |
+| `/reset-password` | Public |
+| `/dashboard` | Protected |
+
 ## 5. Backend Architecture
 
-The backend follows a modular structure consisting of routes, controllers, middleware, models, and validation schemas.
+The backend follows a modular structure consisting of routes, controllers, middleware, models, services, validation schemas, and utility functions.
 
 ### Main Modules
 
 | Module | Responsibility |
 |---|---|
 | Routes | Maps HTTP endpoints to controller functions |
-| Controllers | Implements application logic |
-| Middleware | Performs JWT authentication |
+| Controllers | Implements application logic and handles HTTP responses |
+| Middleware | Performs JWT authentication and request processing |
 | Models | Defines MongoDB document structures |
-| Validations | Validates incoming request data |
+| Validations | Validates incoming request data using Zod |
+| Services | Handles reusable business logic |
+| Utils | Provides helper functions |
 | Database Config | Establishes MongoDB connection |
+
+### Important Services
+
+- `linkHealthService.ts`: Handles link health checking and status classification.
+- `safeHttpRequest.ts`: Performs safe HTTP requests with redirect handling.
+- `validateURL.ts`: Validates URLs and helps prevent SSRF attacks.
 
 ### Request Processing Flow
 
@@ -103,16 +131,18 @@ The backend follows a modular structure consisting of routes, controllers, middl
 3. The request is forwarded to the corresponding route.
 4. Protected routes execute authentication middleware.
 5. The controller performs validation and business logic.
-6. Mongoose interacts with MongoDB when required.
-7. The backend returns a response to the client.
+6. Services handle reusable operations when required.
+7. Mongoose interacts with MongoDB when required.
+8. The backend returns a response to the client.
 
 ## 6. Database Architecture
 
-LinkNest uses three main collections:
+LinkNest uses four main collections:
 
 - User
 - Category
 - Link
+- Click
 
 ### Entity Relationships
 
@@ -120,7 +150,9 @@ LinkNest uses three main collections:
 erDiagram
     USER ||--o{ CATEGORY : owns
     USER ||--o{ LINK : creates
+    USER ||--o{ CLICK : generates
     CATEGORY ||--o{ LINK : contains
+    LINK ||--o{ CLICK : records
 
     USER {
         ObjectId _id PK
@@ -146,9 +178,20 @@ erDiagram
         string name
         string originalURL
         number clickCount
+        string healthStatus
+        number httpStatusCode
+        Date lastCheckedAt
         Date createdAt
     }
+
+    CLICK {
+        ObjectId _id PK
+        ObjectId linkId FK
+        ObjectId userId FK
+    }
 ```
+
+Note: The diagram represents logical relationships. Actual fields and references are defined by the Mongoose schemas. These are application-level references, not relational database foreign-key constraints.
 
 ### Collection Details
 
@@ -187,13 +230,28 @@ Stores links created by users.
 - `name`: User-defined link name.
 - `originalURL`: Original destination URL.
 - `clickCount`: Number of recorded redirects.
+- `healthStatus`: Latest link health classification.
+- `httpStatusCode`: Latest HTTP response status.
+- `lastCheckedAt`: Timestamp of the last health check.
 - `createdAt`: Link creation timestamp.
+
+#### Click
+
+Stores click tracking information.
+
+- `_id`: Unique document identifier.
+- `linkId`: Reference to the associated link.
+- `userId`: Reference to the link owner.
+
+The Click collection is used to track link activity and generate analytics.
 
 ### Relationship and Data Isolation
 
 - One user can own multiple categories.
 - One user can create multiple links.
+- One user can have multiple click records.
 - One category can contain multiple links.
+- One link can have multiple click records.
 - Each category and link stores its owning user's ID.
 
 The backend uses the authenticated user's ID in database queries to restrict access to that user's data.
@@ -231,6 +289,23 @@ The authentication middleware:
 4. Attaches the user ID to the request.
 5. Passes control to the next middleware or controller.
 
+### Forgot Password
+
+1. User submits their email address.
+2. Backend generates a cryptographically random reset token.
+3. SHA-256 hash of the token is stored in MongoDB.
+4. Reset token expires after 10 minutes.
+5. Reset instructions are sent through Nodemailer.
+6. A generic response is returned to avoid revealing whether an email is registered.
+
+### Reset Password
+
+1. User submits the reset token and new password.
+2. Backend hashes the supplied token using SHA-256.
+3. Backend verifies the token hash and expiration.
+4. New password is hashed using bcrypt.
+5. Password is updated and reset-token data is invalidated.
+
 ## 8. URL Shortening and Redirection
 
 When a user creates a link:
@@ -240,17 +315,86 @@ When a user creates a link:
 3. A unique short code is generated.
 4. The link is stored in MongoDB.
 
-When someone visits the short URL:
+### Short URL Redirection
 
-1. The backend searches for the short code.
-2. If found, its click count is incremented.
-3. The original URL is returned through an HTTP redirect.
-4. If the short code does not exist, a 404 response is returned.
+When someone visits a short URL:
 
-## 9. Important Implementation Notes
+1. The backend searches for the corresponding short code.
+2. If found, the click count is incremented.
+3. A click record is created for analytics.
+4. The original URL is returned through an HTTP redirect.
+5. If the short code does not exist, a 404 response is returned.
+
+Link redirection does not require authentication.
+
+## 9. Link Health Monitoring
+
+LinkNest provides functionality to check whether saved destination URLs are accessible.
+
+### Health Check Flow
+
+1. User initiates a health check.
+2. Backend validates the original URL.
+3. Safe HTTP request service performs the request.
+4. Redirects are followed with a maximum limit of 5.
+5. HTTP response is evaluated.
+6. Link health information is updated in MongoDB.
+
+### URL Validation and SSRF Protection
+
+Since the backend makes HTTP requests to user-provided URLs, it implements safeguards against Server-Side Request Forgery (SSRF).
+
+These include:
+
+- Allowing only HTTP and HTTPS protocols.
+- Rejecting URLs containing credentials.
+- Blocking localhost and private IP addresses.
+- Validating DNS resolution and pinning the resolved address.
+- Applying safe HTTP request handling.
+- Limiting redirects to a maximum of 5.
+
+Redirect destinations are also subject to URL safety checks.
+
+### Health Classification
+
+| HTTP Response | Health Status |
+|---|---|
+| 200 | Healthy |
+| 403 / 429 | Healthy |
+| 404 / 410 | Broken |
+| 500-series | Unreachable |
+
+The Link collection stores:
+
+- `healthStatus`
+- `httpStatusCode`
+- `lastCheckedAt`
+
+These fields allow users to view the latest health information for their saved links.
+
+## 10. Personal Analytics
+
+LinkNest provides users with an overview of their link activity.
+
+### Analytics Features
+
+- Total links and clicks.
+- Recent click activity.
+- Daily traffic trends.
+- Weekly traffic trends.
+- Monthly traffic trends.
+
+Click tracking records are used to calculate traffic statistics and generate analytics.
+
+Analytics queries are scoped to the authenticated user's data.
+
+## 11. Important Implementation Notes
 
 - Passwords are stored as bcrypt hashes, not plain text.
 - JWT authentication protects category and link management routes.
+- The frontend's ProtectedRoute checks token presence, while backend middleware verifies token validity.
+- Password reset tokens are stored as SHA-256 hashes and expire after 10 minutes.
 - Category deletion also deletes its associated links.
 - Link redirection does not require authentication.
-- The frontend's ProtectedRoute checks token presence, while backend middleware verifies token validity.
+- Link health monitoring uses URL validation and SSRF-aware HTTP request handling.
+- User-specific database queries enforce data isolation.
